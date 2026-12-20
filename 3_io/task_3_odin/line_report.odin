@@ -14,15 +14,16 @@ REPORT_FILE :: "report.txt"
 // Читает файл целиком. Весь доступ к файлам собран в две маленькие
 // процедуры (read_file и write_file), чтобы их было легко поменять.
 read_file :: proc(path: string) -> (text: string, ok: bool) {
-	data, success := os.read_entire_file(path)
-	if !success {
+	data, err := os.read_entire_file_from_path(path, context.allocator)
+	if err != nil {
 		return "", false
 	}
 	return string(data), true
 }
 
 write_file :: proc(path: string, text: string) -> bool {
-	return os.write_entire_file(path, transmute([]byte)text)
+	err := os.write_entire_file(path, transmute([]byte)text)
+	return err == nil
 }
 
 // Запрашивает предел с консоли и возвращает введённую строку без пробелов по краям.
@@ -33,7 +34,8 @@ read_limit_from_console :: proc() -> string {
 	if n <= 0 {
 		return ""
 	}
-	return strings.trim_space(string(buf[:n]))
+	// clone: буфер buf живёт на стеке и исчезнет при выходе из процедуры
+	return strings.clone(strings.trim_space(string(buf[:n])))
 }
 
 main :: proc() {
